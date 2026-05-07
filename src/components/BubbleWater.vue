@@ -79,7 +79,12 @@
         <div class="jelly-label" :class="{ show: jellyVisible }">
           <span class="jelly-label-name">{{ myJellyData.name }}</span>
           <span class="jelly-label-desc">{{ myJellyData.desc }}</span>
-          <button class="retry-btn" @click="reset">もう一度</button>
+          <div class="result-btns">
+            <button class="retry-btn" @click="reset">もう一度</button>
+            <button class="catalog-btn" @click="showCatalog = true">
+              クラゲ一覧を見る
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -91,14 +96,18 @@
           <div class="quiz-progress">
             <div
               class="quiz-progress-bar"
-              :style="{ width: (currentQ / questions.length) * 100 + '%' }"
+              :style="{
+                width: (currentQ / activeQuestions.length) * 100 + '%',
+              }"
             ></div>
           </div>
-          <p class="quiz-num">{{ currentQ + 1 }} / {{ questions.length }}</p>
-          <p class="quiz-text">{{ questions[currentQ].text }}</p>
+          <p class="quiz-num">
+            {{ currentQ + 1 }} / {{ activeQuestions.length }}
+          </p>
+          <p class="quiz-text">{{ activeQuestions[currentQ].text }}</p>
           <div class="quiz-options">
             <button
-              v-for="(opt, oi) in questions[currentQ].options"
+              v-for="(opt, oi) in activeQuestions[currentQ].options"
               :key="oi"
               class="quiz-opt"
               @click="answer(oi)"
@@ -109,6 +118,62 @@
         </div>
       </transition>
     </div>
+
+    <!-- ===== クラゲ一覧モーダル ===== -->
+    <transition name="modal-fade">
+      <div
+        class="catalog-overlay"
+        v-if="showCatalog"
+        @click.self="showCatalog = false"
+      >
+        <div class="catalog-panel">
+          <button class="catalog-close" @click="showCatalog = false">✕</button>
+          <h2 class="catalog-title">クラゲ図鑑</h2>
+          <p class="catalog-sub">全25種のクラゲ</p>
+          <div class="catalog-grid">
+            <div
+              v-for="j in catalogJellies"
+              :key="j.key"
+              class="catalog-card"
+              :class="{
+                'is-yours':
+                  j.key === myJellyData.first + '_' + myJellyData.second,
+              }"
+            >
+              <div
+                class="catalog-jelly"
+                :style="{ filter: `drop-shadow(0 0 8px ${j.glowColor})` }"
+              >
+                <div
+                  class="catalog-dome"
+                  :style="{
+                    background: `radial-gradient(ellipse at 38% 32%, ${j.lightColor}, ${j.mainColor})`,
+                  }"
+                ></div>
+                <div class="catalog-tentacles">
+                  <div
+                    v-for="n in j.tentacleCount"
+                    :key="n"
+                    class="catalog-tentacle"
+                    :style="{
+                      background: `linear-gradient(to bottom, ${j.tentacleColor}, transparent)`,
+                      animationDelay: n * 0.12 + 's',
+                    }"
+                  ></div>
+                </div>
+              </div>
+              <p class="catalog-name">{{ j.name }}</p>
+              <p class="catalog-axes">{{ j.axisLabel }}</p>
+              <span
+                class="catalog-yours"
+                v-if="j.key === myJellyData.first + '_' + myJellyData.second"
+                >あなた</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -121,10 +186,12 @@ export default {
       phase: "sea", // sea | flash | quiz | returning | sea_result
       flying: false,
       jellyVisible: false,
+      showCatalog: false,
       currentQ: 0,
+      activeQuestions: [],
       scores: { fire: 0, ice: 0, light: 0, shadow: 0, nature: 0 },
 
-      questions: [
+      allQuestions: [
         {
           text: "エネルギーが高まるのはどんなとき？",
           options: [
@@ -193,6 +260,147 @@ export default {
           options: [
             { label: "人と繋がりながら成長する自分", axis: "light" },
             { label: "自分だけの世界を持つ神秘的な自分", axis: "shadow" },
+          ],
+        },
+        // ── 追加20問 ──────────────────────────────────────
+        {
+          text: "週末の朝、目が覚めたらまず何をする？",
+          options: [
+            { label: "すぐ外に出て体を動かす", axis: "fire" },
+            { label: "ゆっくりお茶を飲んで読書", axis: "ice" },
+          ],
+        },
+        {
+          text: "好きな音楽のジャンルは？",
+          options: [
+            { label: "アップテンポでエネルギッシュな曲", axis: "fire" },
+            { label: "静かで落ち着いたアンビエントや器楽", axis: "nature" },
+          ],
+        },
+        {
+          text: "新しい友達を作るとき？",
+          options: [
+            { label: "自分から積極的に話しかける", axis: "light" },
+            { label: "向こうから来てくれるのを待つ", axis: "shadow" },
+          ],
+        },
+        {
+          text: "失敗したとき、まず何を思う？",
+          options: [
+            { label: "すぐ次の行動を考える", axis: "fire" },
+            { label: "原因をじっくり分析する", axis: "ice" },
+          ],
+        },
+        {
+          text: "雨の日の過ごし方は？",
+          options: [
+            { label: "友達を呼んでにぎやかに過ごす", axis: "light" },
+            { label: "一人で映画や本に没頭する", axis: "shadow" },
+          ],
+        },
+        {
+          text: "ペットを飼うなら？",
+          options: [
+            { label: "一緒に走り回れる犬", axis: "fire" },
+            { label: "静かにそばにいる猫", axis: "nature" },
+          ],
+        },
+        {
+          text: "好きな季節は？",
+          options: [
+            { label: "夏の太陽と熱気", axis: "fire" },
+            { label: "冬の静寂と冷たい空気", axis: "ice" },
+          ],
+        },
+        {
+          text: "誰かと議論するとき？",
+          options: [
+            { label: "自分の意見をはっきり主張する", axis: "fire" },
+            { label: "相手の立場も理解しながら丁寧に話す", axis: "light" },
+          ],
+        },
+        {
+          text: "理想の住まいは？",
+          options: [
+            { label: "都心の便利なマンション", axis: "light" },
+            { label: "自然に囲まれた静かな一軒家", axis: "nature" },
+          ],
+        },
+        {
+          text: "買い物をするとき？",
+          options: [
+            { label: "直感でパッと決める", axis: "fire" },
+            { label: "じっくり比較してから決める", axis: "ice" },
+          ],
+        },
+        {
+          text: "好きな空の状態は？",
+          options: [
+            { label: "晴れ渡る青空と強い日差し", axis: "fire" },
+            { label: "曇り空や霧がかった幻想的な空", axis: "shadow" },
+          ],
+        },
+        {
+          text: "グループワークでの役割は？",
+          options: [
+            { label: "まとめ役・発表役になりがち", axis: "light" },
+            { label: "アイデアを出す裏方が好き", axis: "shadow" },
+          ],
+        },
+        {
+          text: "旅の計画は？",
+          options: [
+            { label: "ガイドブックで綿密に計画", axis: "ice" },
+            { label: "ほぼ行き当たりばったり", axis: "fire" },
+          ],
+        },
+        {
+          text: "落ち込んだとき回復するのは？",
+          options: [
+            { label: "好きな人と話して笑う", axis: "light" },
+            { label: "自然の中をひとりで歩く", axis: "nature" },
+          ],
+        },
+        {
+          text: "好きな食事のスタイルは？",
+          options: [
+            { label: "みんなでわいわい鍋や焼肉", axis: "light" },
+            { label: "一人でじっくり好きなものを味わう", axis: "shadow" },
+          ],
+        },
+        {
+          text: "映画を選ぶとき？",
+          options: [
+            { label: "アクションやスリラーで興奮したい", axis: "fire" },
+            { label: "ドキュメンタリーや静かな文芸作品が好き", axis: "ice" },
+          ],
+        },
+        {
+          text: "大切にしている価値観は？",
+          options: [
+            { label: "自由と挑戦", axis: "fire" },
+            { label: "調和と安らぎ", axis: "nature" },
+          ],
+        },
+        {
+          text: "夢を見るとしたら？",
+          options: [
+            { label: "大勢の人が集まる楽しい夢", axis: "light" },
+            { label: "誰もいない深海や宇宙の夢", axis: "shadow" },
+          ],
+        },
+        {
+          text: "集中できる環境は？",
+          options: [
+            { label: "カフェや図書館など人の気配がある場所", axis: "light" },
+            { label: "完全に静かな場所", axis: "ice" },
+          ],
+        },
+        {
+          text: "自分にとっての癒しは？",
+          options: [
+            { label: "温泉や焚き火など温かいもの", axis: "fire" },
+            { label: "森の中や川のそばで過ごすこと", axis: "nature" },
           ],
         },
       ],
@@ -475,12 +683,264 @@ export default {
         };
       });
     },
+
+    catalogJellies() {
+      const axisLabel = {
+        fire: "🔥炎",
+        ice: "❄️氷",
+        light: "☀️光",
+        shadow: "🌑影",
+        nature: "🌿自然",
+      };
+      const allTypes = [
+        {
+          key: "fire_ice",
+          name: "マグマクラゲ",
+          first: "fire",
+          second: "ice",
+          mainColor: "rgba(220,55,30,0.75)",
+          lightColor: "rgba(255,140,90,0.92)",
+          glowColor: "rgba(220,70,30,0.55)",
+          tentacleColor: "rgba(200,60,40,0.8)",
+          tentacleCount: 7,
+        },
+        {
+          key: "fire_light",
+          name: "フレアクラゲ",
+          first: "fire",
+          second: "light",
+          mainColor: "rgba(255,100,20,0.75)",
+          lightColor: "rgba(255,190,100,0.92)",
+          glowColor: "rgba(255,120,30,0.55)",
+          tentacleColor: "rgba(255,120,40,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "fire_shadow",
+          name: "エンバークラゲ",
+          first: "fire",
+          second: "shadow",
+          mainColor: "rgba(190,60,20,0.75)",
+          lightColor: "rgba(250,140,80,0.9)",
+          glowColor: "rgba(200,70,25,0.55)",
+          tentacleColor: "rgba(180,60,30,0.8)",
+          tentacleCount: 6,
+        },
+        {
+          key: "fire_nature",
+          name: "ボルケーノクラゲ",
+          first: "fire",
+          second: "nature",
+          mainColor: "rgba(200,80,10,0.75)",
+          lightColor: "rgba(255,160,80,0.9)",
+          glowColor: "rgba(210,90,20,0.5)",
+          tentacleColor: "rgba(190,80,20,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "ice_fire",
+          name: "ブリザードクラゲ",
+          first: "ice",
+          second: "fire",
+          mainColor: "rgba(100,170,230,0.75)",
+          lightColor: "rgba(200,235,255,0.92)",
+          glowColor: "rgba(110,180,240,0.5)",
+          tentacleColor: "rgba(120,185,235,0.8)",
+          tentacleCount: 7,
+        },
+        {
+          key: "ice_light",
+          name: "クリスタルクラゲ",
+          first: "ice",
+          second: "light",
+          mainColor: "rgba(160,215,240,0.72)",
+          lightColor: "rgba(225,248,255,0.95)",
+          glowColor: "rgba(170,225,245,0.5)",
+          tentacleColor: "rgba(170,220,245,0.8)",
+          tentacleCount: 9,
+        },
+        {
+          key: "ice_shadow",
+          name: "グレイシャークラゲ",
+          first: "ice",
+          second: "shadow",
+          mainColor: "rgba(80,130,190,0.75)",
+          lightColor: "rgba(170,210,245,0.92)",
+          glowColor: "rgba(90,140,200,0.5)",
+          tentacleColor: "rgba(90,145,200,0.8)",
+          tentacleCount: 6,
+        },
+        {
+          key: "ice_nature",
+          name: "フロストクラゲ",
+          first: "ice",
+          second: "nature",
+          mainColor: "rgba(130,190,210,0.72)",
+          lightColor: "rgba(210,240,250,0.92)",
+          glowColor: "rgba(140,200,220,0.5)",
+          tentacleColor: "rgba(140,200,220,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "light_fire",
+          name: "サンライズクラゲ",
+          first: "light",
+          second: "fire",
+          mainColor: "rgba(255,190,60,0.75)",
+          lightColor: "rgba(255,240,180,0.95)",
+          glowColor: "rgba(255,200,70,0.55)",
+          tentacleColor: "rgba(255,200,80,0.8)",
+          tentacleCount: 9,
+        },
+        {
+          key: "light_ice",
+          name: "ムーンクラゲ",
+          first: "light",
+          second: "ice",
+          mainColor: "rgba(190,210,240,0.72)",
+          lightColor: "rgba(235,245,255,0.95)",
+          glowColor: "rgba(200,220,245,0.5)",
+          tentacleColor: "rgba(200,218,245,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "light_shadow",
+          name: "オーロラクラゲ",
+          first: "light",
+          second: "shadow",
+          mainColor: "rgba(120,200,180,0.72)",
+          lightColor: "rgba(200,245,235,0.92)",
+          glowColor: "rgba(130,210,190,0.5)",
+          tentacleColor: "rgba(130,205,185,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "light_nature",
+          name: "サンシャインクラゲ",
+          first: "light",
+          second: "nature",
+          mainColor: "rgba(220,200,60,0.72)",
+          lightColor: "rgba(255,245,170,0.95)",
+          glowColor: "rgba(230,210,70,0.5)",
+          tentacleColor: "rgba(230,210,70,0.8)",
+          tentacleCount: 9,
+        },
+        {
+          key: "shadow_fire",
+          name: "ダークフレームクラゲ",
+          first: "shadow",
+          second: "fire",
+          mainColor: "rgba(140,40,80,0.75)",
+          lightColor: "rgba(230,120,150,0.9)",
+          glowColor: "rgba(160,50,90,0.55)",
+          tentacleColor: "rgba(150,50,85,0.8)",
+          tentacleCount: 6,
+        },
+        {
+          key: "shadow_ice",
+          name: "アビスクラゲ",
+          first: "shadow",
+          second: "ice",
+          mainColor: "rgba(30,45,160,0.75)",
+          lightColor: "rgba(110,135,235,0.9)",
+          glowColor: "rgba(45,65,180,0.55)",
+          tentacleColor: "rgba(60,85,200,0.8)",
+          tentacleCount: 6,
+        },
+        {
+          key: "shadow_light",
+          name: "トワイライトクラゲ",
+          first: "shadow",
+          second: "light",
+          mainColor: "rgba(130,80,180,0.72)",
+          lightColor: "rgba(220,180,255,0.92)",
+          glowColor: "rgba(150,90,200,0.5)",
+          tentacleColor: "rgba(150,95,200,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "shadow_nature",
+          name: "インククラゲ",
+          first: "shadow",
+          second: "nature",
+          mainColor: "rgba(50,70,60,0.78)",
+          lightColor: "rgba(120,160,130,0.9)",
+          glowColor: "rgba(60,90,70,0.55)",
+          tentacleColor: "rgba(70,100,80,0.8)",
+          tentacleCount: 7,
+        },
+        {
+          key: "nature_fire",
+          name: "ワイルドクラゲ",
+          first: "nature",
+          second: "fire",
+          mainColor: "rgba(150,110,40,0.75)",
+          lightColor: "rgba(230,200,120,0.9)",
+          glowColor: "rgba(160,120,45,0.55)",
+          tentacleColor: "rgba(160,120,50,0.8)",
+          tentacleCount: 8,
+        },
+        {
+          key: "nature_ice",
+          name: "モスクラゲ",
+          first: "nature",
+          second: "ice",
+          mainColor: "rgba(80,140,100,0.72)",
+          lightColor: "rgba(175,225,185,0.92)",
+          glowColor: "rgba(90,150,110,0.5)",
+          tentacleColor: "rgba(90,150,110,0.8)",
+          tentacleCount: 7,
+        },
+        {
+          key: "nature_light",
+          name: "ブルームクラゲ",
+          first: "nature",
+          second: "light",
+          mainColor: "rgba(120,185,90,0.72)",
+          lightColor: "rgba(210,245,180,0.92)",
+          glowColor: "rgba(130,195,100,0.5)",
+          tentacleColor: "rgba(130,195,100,0.8)",
+          tentacleCount: 9,
+        },
+        {
+          key: "nature_shadow",
+          name: "ディープフォレストクラゲ",
+          first: "nature",
+          second: "shadow",
+          mainColor: "rgba(40,90,55,0.78)",
+          lightColor: "rgba(110,175,120,0.9)",
+          glowColor: "rgba(50,100,65,0.55)",
+          tentacleColor: "rgba(55,105,70,0.8)",
+          tentacleCount: 7,
+        },
+        {
+          key: "default",
+          name: "パールクラゲ",
+          first: "",
+          second: "",
+          mainColor: "rgba(210,205,200,0.72)",
+          lightColor: "rgba(255,252,248,0.95)",
+          glowColor: "rgba(215,208,200,0.5)",
+          tentacleColor: "rgba(205,198,192,0.8)",
+          tentacleCount: 7,
+        },
+      ];
+      return allTypes
+        .filter((j) => j.key !== "default")
+        .map((j) => ({
+          ...j,
+          axisLabel: axisLabel[j.first] + " × " + axisLabel[j.second],
+        }));
+    },
   },
 
   methods: {
     startFly() {
+      // 30問からランダムに10問抽出
+      const shuffled = [...this.allQuestions].sort(() => Math.random() - 0.5);
+      this.activeQuestions = shuffled.slice(0, 10);
+
       this.flying = true;
-      // クラゲが画面外に消える(0.9s) → 深海フェードアウト(0.5s) → クイズへ
       setTimeout(() => {
         this.phase = "flash";
         setTimeout(() => {
@@ -490,10 +950,10 @@ export default {
     },
 
     answer(optIndex) {
-      const opt = this.questions[this.currentQ].options[optIndex];
+      const opt = this.activeQuestions[this.currentQ].options[optIndex];
       this.scores[opt.axis]++;
 
-      if (this.currentQ < this.questions.length - 1) {
+      if (this.currentQ < this.activeQuestions.length - 1) {
         this.currentQ++;
       } else {
         this.finishQuiz();
@@ -513,9 +973,11 @@ export default {
 
     reset() {
       this.jellyVisible = false;
+      this.showCatalog = false;
       this.phase = "sea";
       this.flying = false;
       this.currentQ = 0;
+      this.activeQuestions = [];
       this.scores = { fire: 0, ice: 0, light: 0, shadow: 0, nature: 0 };
     },
   },
@@ -979,5 +1441,162 @@ export default {
 .slide-leave-to {
   opacity: 0;
   transform: translateX(-36px);
+}
+
+/* ===== 結果ボタン群 ===== */
+.result-btns {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.catalog-btn {
+  padding: 10px 22px;
+  border: 1px solid rgba(150, 220, 255, 0.5);
+  background: rgba(100, 180, 255, 0.12);
+  color: rgba(200, 240, 255, 0.85);
+  border-radius: 40px;
+  font-size: 13px;
+  font-family: sans-serif;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: background 0.2s, transform 0.15s;
+}
+.catalog-btn:hover {
+  background: rgba(100, 180, 255, 0.25);
+  transform: scale(1.04);
+}
+
+/* ===== カタログモーダル ===== */
+.catalog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 10, 20, 0.85);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(6px);
+}
+.catalog-panel {
+  width: min(900px, 96vw);
+  max-height: 88vh;
+  background: #020f1c;
+  border: 1px solid rgba(100, 180, 255, 0.2);
+  border-radius: 20px;
+  padding: 28px 24px 32px;
+  overflow-y: auto;
+  position: relative;
+  font-family: sans-serif;
+}
+.catalog-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  background: none;
+  border: none;
+  color: rgba(200, 230, 255, 0.6);
+  font-size: 18px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.catalog-close:hover {
+  color: rgba(200, 230, 255, 0.95);
+}
+.catalog-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: rgba(220, 245, 255, 0.9);
+  margin: 0 0 4px;
+  text-align: center;
+}
+.catalog-sub {
+  font-size: 13px;
+  color: rgba(150, 200, 240, 0.55);
+  text-align: center;
+  margin: 0 0 24px;
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 16px;
+}
+.catalog-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(100, 180, 255, 0.12);
+  border-radius: 14px;
+  padding: 14px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  transition: background 0.2s, border-color 0.2s;
+}
+.catalog-card:hover {
+  background: rgba(100, 180, 255, 0.08);
+  border-color: rgba(100, 180, 255, 0.3);
+}
+.catalog-card.is-yours {
+  border-color: rgba(150, 220, 255, 0.6);
+  background: rgba(100, 180, 255, 0.1);
+}
+.catalog-jelly {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.catalog-dome {
+  width: 56px;
+  height: 38px;
+  border-radius: 50% 50% 30% 30% / 60% 60% 40% 40%;
+}
+.catalog-tentacles {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.catalog-tentacle {
+  width: 1.5px;
+  height: 22px;
+  border-radius: 2px;
+  animation: tentacle-wave ease-in-out infinite 2.6s;
+}
+.catalog-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(220, 240, 255, 0.9);
+  text-align: center;
+  margin: 0;
+  line-height: 1.4;
+}
+.catalog-axes {
+  font-size: 10px;
+  color: rgba(150, 200, 240, 0.55);
+  text-align: center;
+  margin: 0;
+}
+.catalog-yours {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(100, 200, 255, 0.85);
+  color: #001a2a;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
 }
 </style>
